@@ -1,42 +1,47 @@
 #pragma once
-#include <d3d12.h> // DirectX12の型を使うために追加
+#include <d3d12.h>
 
-class DirectXCommon; // ← 追加: DirectXCommon型の存在をコンパイラに教える
+class DirectXCommon;
+class Camera;
 
 // 3Dオブジェクト共通部
 class Object3dCommon
 {
-public: // メンバ関数
-    // 初期化 (引数を追加)
-    void Initialize(DirectXCommon* dxCommon);
+public:
+	void Initialize(DirectXCommon* dxCommon);
 
-    // dxCommonのゲッター
-    DirectXCommon* GetDxCommon() const { return dxCommon_; }
+	DirectXCommon* GetDxCommon() const { return dxCommon_; }
 
-    // ↓ここに追加
-    // 共通描画設定
-    void SetCommonDrawSetting();
+	void SetCommonDrawSetting();
 
-    // 既存の変数
-    ID3D12PipelineState* graphicsPipelineState_ = nullptr;
+	// ==============================
+	// デフォルトカメラを設定する
+	// ==============================
+	void SetDefaultCamera(Camera* camera) { this->defaultCamera_ = camera; }
 
-    // ↓これを追加
-    ID3D12PipelineState* graphicsPipelineStateSkybox_ = nullptr;
+	// ==============================
+	// デフォルトカメラを取得する
+	// ==============================
+	Camera* GetDefaultCamera() const { return defaultCamera_; }
 
-    // 👇 これを追加して外部からSkybox用のパイプラインを貰えるようにします
-    ID3D12PipelineState* GetGraphicsPipelineStateSkybox() const { return graphicsPipelineStateSkybox_; }
+	ID3D12PipelineState* graphicsPipelineState_ = nullptr;
+	ID3D12PipelineState* graphicsPipelineStateSkybox_ = nullptr;
 
-private: // メンバ関数
-    // ルートシグネチャの作成
-    void CreateRootSignature();
-    // グラフィックスパイプラインの生成
-    void CreateGraphicsPipeline();
+	ID3D12PipelineState* GetGraphicsPipelineStateSkybox() const {
+		return graphicsPipelineStateSkybox_;
+	}
 
-private: // メンバ変数
-    DirectXCommon* dxCommon_ = nullptr; // ← 追加: DirectXCommonのポインタ
+private:
+	void CreateRootSignature();
+	void CreateGraphicsPipeline();
 
-    // ルートシグネチャ
-    ID3D12RootSignature* rootSignature_ = nullptr;
-    // グラフィックスパイプラインステート
-    //ID3D12PipelineState* graphicsPipelineState_ = nullptr;
+private:
+	DirectXCommon* dxCommon_ = nullptr;
+
+	// ==============================
+	// 3Dオブジェクトが共通で使うデフォルトカメラ
+	// ==============================
+	Camera* defaultCamera_ = nullptr;
+
+	ID3D12RootSignature* rootSignature_ = nullptr;
 };

@@ -35,6 +35,7 @@
 #include "Skybox.h"
 #include "Animation.h"
 #include "Model.h"
+#include "Camera.h"
 
 using namespace Microsoft::WRL;
 
@@ -245,6 +246,24 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	// 3Dオブジェクト共通部の初期化
 	object3dCommon = new Object3dCommon();
 	object3dCommon->Initialize(dxCommon);
+
+	// ==============================
+    // 3D用カメラを作成
+    // ==============================
+	Camera* camera = new Camera();
+
+	// ==============================
+	// カメラの初期位置を設定
+	// 少し上・後ろから見る
+	// ==============================
+	camera->SetRotate({ 0.3f, 0.0f, 0.0f });
+	camera->SetTranslate({ 0.0f, 4.0f, -10.0f });
+
+	// ==============================
+	// Object3dCommonにデフォルトカメラとして登録
+	// ==============================
+	object3dCommon->SetDefaultCamera(camera);
+
 	Skybox* skybox = new Skybox();
 
 	const std::string kSkyboxTexturePath = "resources/rostock_laage_airport_4k.dds";
@@ -1120,9 +1139,16 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 			//object3d->Update();
 
-			// 更新
+
+			// ==============================
+            // カメラ行列を更新
+            // Object3dより先に更新する
+            // ==============================
+			camera->Update();
+
 			object3d_1->Update();
 			object3d_2->Update();
+
 
 			if (input->Pushkey(DIK_0)) {
 				OutputDebugStringA("Hit 0\n");
@@ -1211,6 +1237,26 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			Math::Vector3 axisobjRot = object3d_1->GetRotate();
 			if (ImGui::DragFloat3("axisobj Rotation", &axisobjRot.x, 0.01f)) {
 				object3d_2->SetRotate(axisobjRot);
+			}
+
+			ImGui::Text("--- Camera ---");
+
+			// ==============================
+			// カメラの位置をImGuiで操作
+			// ==============================
+			Math::Vector3 cameraPos = camera->GetTranslate();
+
+			if (ImGui::DragFloat3("Camera Position", &cameraPos.x, 0.1f)) {
+				camera->SetTranslate(cameraPos);
+			}
+
+			// ==============================
+			// カメラの回転をImGuiで操作
+			// ==============================
+			Math::Vector3 cameraRot = camera->GetRotate();
+
+			if (ImGui::DragFloat3("Camera Rotation", &cameraRot.x, 0.01f)) {
+				camera->SetRotate(cameraRot);
 			}
 
 			ImGui::End();
@@ -1386,6 +1432,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	}
 
 	delete object3dCommon;
+	delete camera;
 
 	ModelManager::GetInstance()->Finalize();
 

@@ -7,21 +7,33 @@
 #include "TextureManager.h"
 #include "Model.h"
 #include "ModelManager.h"
+#include "Camera.h"
 
 void Object3d::Initialize(Object3dCommon* object3dCommon)
 {
-    // 引数で受け取ったポインタをメンバ変数に記録する
+    // ==============================
+    // Object3dCommonを保存する
+    // ==============================
     this->object3dCommon = object3dCommon;
 
-    transform = { {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} };
-    cameraTransform = { {1.0f, 1.0f, 1.0f}, {0.3f, 0.0f, 0.0f}, {0.0f, 4.0f, -10.0f} };
+    // ==============================
+    // Object3dCommonに登録されている
+    // デフォルトカメラを使う
+    // ==============================
+    this->camera_ = object3dCommon->GetDefaultCamera();
 
-
+    // ==============================
+    // Object3dのTransform初期化
+    // ==============================
+    transform = {
+        { 1.0f, 1.0f, 1.0f },
+        { 0.0f, 0.0f, 0.0f },
+        { 0.0f, 0.0f, 0.0f }
+    };
 
     CreateTransformationMatrixData();
 
     CreateDirectionalLightData();
-
 }
 
 
@@ -56,34 +68,53 @@ void Object3d::CreateDirectionalLightData() {
 // ... (既存のインクルード) ...
 
 void Object3d::Update() {
-    // 1. Transform から WorldMatrix を作る
-    Math::Matrix4x4 worldMatrix = Math::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+	// ==============================
+	// Transform から WorldMatrix を作る
+	// ==============================
+	Math::Matrix4x4 worldMatrix =
+		Math::MakeAffineMatrix(
+			transform.scale,
+			transform.rotate,
+			transform.translate
+		);
 
-    // 2. localMatrix を掛けた WorldMatrix を作る
-    Math::Matrix4x4 worldMatrixWithLocal = Math::Multiply(localMatrix_, worldMatrix);
+	// ==============================
+	// localMatrix を掛けた WorldMatrix を作る
+	// ==============================
+	Math::Matrix4x4 worldMatrixWithLocal =
+		Math::Multiply(localMatrix_, worldMatrix);
 
-    // 3. cameraTransform から cameraMatrix を作る
-    Math::Matrix4x4 cameraMatrix = Math::MakeAffineMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
+	// ==============================
+	// WVP行列を入れる変数
+	// ==============================
+	Math::Matrix4x4 worldViewProjectionMatrix;
 
-    // 4. cameraMatrix から viewMatrix を作る
-    Math::Matrix4x4 viewMatrix = Math::Inverse(cameraMatrix);
+	// ==============================
+	// カメラがセットされている場合
+	// CameraのViewProjectionを使う
+	// ==============================
+	if (camera_) {
+		worldViewProjectionMatrix =
+			Math::Multiply(
+				worldMatrixWithLocal,
+				camera_->GetViewProjectionMatrix()
+			);
+	} else {
+		// ==============================
+		// カメラがない場合はWorldだけ使う
+		// 一応描画できるようにしておく
+		// ==============================
+		worldViewProjectionMatrix = worldMatrixWithLocal;
+	}
 
-    // 5. ProjectionMatrix を作る
-    Math::Matrix4x4 projectionMatrix = Math::MakePerspectiveFovMatrix(
-        0.45f,
-        float(WinApp::kClientWidth) / float(WinApp::kClientHeight),
-        0.1f,
-        100.0f
-    );
+	// ==============================
+	// GPUに送る行列を書き込む
+	// ==============================
+	transformationMatrixData->WVP = worldViewProjectionMatrix;
+	transformationMatrixData->World = worldMatrixWithLocal;
 
-    // 6. WVP行列を計算して定数バッファに書き込む
-    transformationMatrixData->WVP =
-        Math::Multiply(worldMatrixWithLocal, Math::Multiply(viewMatrix, projectionMatrix));
-
-    transformationMatrixData->World = worldMatrixWithLocal;
-
-    transformationMatrixData->WorldInverseTranspose =
-        Math::Transpose(Math::Inverse(worldMatrixWithLocal));
+	transformationMatrixData->WorldInverseTranspose =
+		Math::Transpose(Math::Inverse(worldMatrixWithLocal));
 }
 
 void Object3d::Draw() {

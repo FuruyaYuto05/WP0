@@ -12,6 +12,7 @@
 // 前方宣言
 class Object3dCommon;
 class Model;
+class Camera;
 
 // 3Dオブジェクト
 class Object3d
@@ -80,7 +81,11 @@ private: // メンバ変数
     Model* model_ = nullptr;
 
     Math::Transform transform;
-    Math::Transform cameraTransform;
+
+    // ==============================
+    // このObject3dが参照するカメラ
+    // ==============================
+    Camera* camera_ = nullptr;
 
     Math::Matrix4x4 localMatrix_ = Math::MakeIdentity4x4();
 
@@ -125,4 +130,9 @@ public:
     const Math::Vector3& GetScale() const { return transform.scale; }
     const Math::Vector3& GetRotate() const { return transform.rotate; }
     const Math::Vector3& GetTranslate() const { return transform.translate; }
+
+    // ==============================
+    // このObject3dが使うカメラを設定する
+    // ==============================
+    void SetCamera(Camera* camera) { camera_ = camera; }
 };
