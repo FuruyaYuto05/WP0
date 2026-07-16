@@ -1,8 +1,16 @@
 #include "ModelCommon.h"
 #include "DirectXCommon.h"
+#include "SrvManager.h"
 
-void ModelCommon::Initialize(DirectXCommon* dxCommon)
+void ModelCommon::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 {
-    // 引数で受け取ってメンバ変数に記録する
+    // ==============================
+    // DirectXCommonを保存
+    // ==============================
     dxCommon_ = dxCommon;
+
+    // ==============================
+    // SrvManagerを保存
+    // ==============================
+    srvManager_ = srvManager;
 }

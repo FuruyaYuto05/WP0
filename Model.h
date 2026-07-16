@@ -145,6 +145,8 @@ private: // メンバ変数
 
     void ApplyAnimation(Skeleton& skeleton, const Animation& animation, float animationTime);
 
+    bool isSkinned_ = false;
+
 public: // メンバ関数
     // 初期化
     // Model.h

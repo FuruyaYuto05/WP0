@@ -5,13 +5,14 @@
 #include "Model.h"
 #include "ModelCommon.h"
 
+class SrvManager;
 class ModelManager {
 public:
     static ModelManager* GetInstance();
     void Finalize();
 
     // 初期化
-    void Initialize(DirectXCommon* dxCommon);
+    void Initialize(DirectXCommon* dxCommon, SrvManager* srvManager);
 
     // モデルのロード（すでに読み込み済みならそれを返す）
     void LoadModel(const std::string& filePath);

@@ -8,6 +8,10 @@ void Skybox::Initialize(DirectXCommon* dxCommon, const std::string& textureFileP
     assert(dxCommon);
     dxCommon_ = dxCommon;
 
+    // ==============================
+    // テクスチャファイルパスを保存
+    // ==============================
+    textureFilePath_ = textureFilePath;
     // ==========================================
     // 1. 頂点データの作成
     // ==========================================
@@ -103,13 +107,13 @@ void Skybox::Draw(ID3D12GraphicsCommandList* commandList)
 
     // テクスチャ（キューブマップ）のSRVをルートパラメータにセット
     // ※引数のインデックス（例：1）や、DescriptorHeapのハンドル取得方法はお使いのシステムに合わせて調整してください
-    D3D12_GPU_DESCRIPTOR_HANDLE srvHandle = TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex_);
+    D3D12_GPU_DESCRIPTOR_HANDLE srvHandle = TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_);
     char buf[128];
     sprintf_s(buf, "textureIndex_ = %u\n", textureIndex_);
     OutputDebugStringA(buf);
 
- srvHandle =
-        TextureManager::GetInstance()->GetSrvHandleGPU(textureIndex_);
+    srvHandle =
+        TextureManager::GetInstance()->GetSrvHandleGPU(textureFilePath_);
 
     sprintf_s(buf, "srvHandle.ptr = %llu\n", srvHandle.ptr);
     OutputDebugStringA(buf);

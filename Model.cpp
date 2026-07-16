@@ -13,6 +13,7 @@
 #include <assimp/postprocess.h>
 
 #include "Animation.h"
+#include "SrvManager.h"
 
 void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPath, const std::string& filename) {
     modelCommon_ = modelCommon;
@@ -36,6 +37,9 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
     CreateIndexData();
     if (!modelData_.skinClusterData.empty() && !skeleton_.joints.empty()) {
         skinCluster_ = CreateSkinCluster(skeleton_, modelData_);
+        isSkinned_ = true;
+    } else {
+		isSkinned_ = false;
     }
 
     CreateMaterialData();
@@ -100,13 +104,23 @@ void Model::CreateMaterialData() {
 void Model::Draw() {
     ID3D12GraphicsCommandList* commandList = modelCommon_->GetDxCommon()->GetCommandList();
 
-    // 頂点バッファ
-    D3D12_VERTEX_BUFFER_VIEW vbvs[2] = {
-        vertexBufferView_,
-        skinCluster_.influenceBufferView
-    };
+    if (isSkinned_) {
+        // ==============================
+        // スキニングモデル用
+        // slot0: 頂点
+        // slot1: Influence
+        // ==============================
+        D3D12_VERTEX_BUFFER_VIEW vbvs[2] = {
+            vertexBufferView_,
+            skinCluster_.influenceBufferView
+        };
 
-    commandList->IASetVertexBuffers(0, 2, vbvs);
+        commandList->IASetVertexBuffers(0, 2, vbvs);
+    } else {
+        // 通常モデル用
+        // slot0だけ使う
+        commandList->IASetVertexBuffers(0, 1, &vertexBufferView_);
+    }
     // IndexBuffer
     commandList->IASetIndexBuffer(&indexBufferView_);
 
@@ -116,17 +130,18 @@ void Model::Draw() {
         materialResource_->GetGPUVirtualAddress()
     );
 
-    // テクスチャ
     commandList->SetGraphicsRootDescriptorTable(
         2,
-        TextureManager::GetInstance()->GetSrvHandleGPU(modelData_.material.textureIndex)
+        TextureManager::GetInstance()->GetSrvHandleGPU(modelData_.material.textureFilePath)
     );
 
-    // MatrixPalette
-    commandList->SetGraphicsRootDescriptorTable(
-        4,
-        skinCluster_.paletteSrvHandle.second
-    );
+    if (isSkinned_) {
+        // MatrixPalette
+        commandList->SetGraphicsRootDescriptorTable(
+            4,
+            skinCluster_.paletteSrvHandle.second
+        );
+    }
 
     // Index描画
     commandList->DrawIndexedInstanced(
@@ -409,8 +424,9 @@ Model::SkinCluster Model::CreateSkinCluster(
     SkinCluster skinCluster;
 
     DirectXCommon* dxCommon = modelCommon_->GetDxCommon();
+    SrvManager* srvManager = modelCommon_->GetSrvManager();
 
-    const uint32_t kSkinClusterPaletteSRVIndex = 502;
+    assert(srvManager);
 
     // palette用のResourceを確保
     skinCluster.paletteResource = dxCommon->CreateBufferResource(
@@ -436,12 +452,16 @@ Model::SkinCluster Model::CreateSkinCluster(
         palette.skeletonSpaceInverseTransposeMatrix = Math::MakeIdentity4x4();
     }
 
-    // palette用のSRVハンドルを設定
+    // ==============================
+    // MatrixPalette用SRVをSrvManagerから確保
+    // ==============================
+    uint32_t paletteSrvIndex = srvManager->Allocate();
+
     skinCluster.paletteSrvHandle.first =
-        dxCommon->GetSRVCPUDescriptorHandle(kSkinClusterPaletteSRVIndex);
+        srvManager->GetCPUDescriptorHandle(paletteSrvIndex);
 
     skinCluster.paletteSrvHandle.second =
-        dxCommon->GetSRVGPUDescriptorHandle(kSkinClusterPaletteSRVIndex);
+        srvManager->GetGPUDescriptorHandle(paletteSrvIndex);
 
     // palette用のSRVを作成
     D3D12_SHADER_RESOURCE_VIEW_DESC paletteSrvDesc{};

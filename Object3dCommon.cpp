@@ -151,11 +151,11 @@ void Object3dCommon::CreateGraphicsPipeline()
     rastrizeDesc.FillMode = D3D12_FILL_MODE_SOLID;
 
     // 通常の Object3D 用シェーダーコンパイル
-    //auto vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
+    auto vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
     auto pixelShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
 
 	// アニメーション用のシェーダーコンパイル
-    auto vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/SkinningObject3d.VS.hlsl", L"vs_6_0");
+    //auto vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/SkinningObject3d.VS.hlsl", L"vs_6_0");
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc{};
     graphicsPipelineStateDesc.pRootSignature = rootSignature_;

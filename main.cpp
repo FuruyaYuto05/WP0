@@ -36,6 +36,7 @@
 #include "Animation.h"
 #include "Model.h"
 #include "Camera.h"
+#include "SrvManager.h"
 
 using namespace Microsoft::WRL;
 
@@ -223,19 +224,33 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	winApp = new WinApp();
 	winApp->Initialize();
 
-	DirectXCommon* dxCommon = nullptr; 
+	DirectXCommon* dxCommon = nullptr;       
 
+	// ==============================
 	// DirectXの初期化
-	dxCommon = new DirectXCommon(); 
-	dxCommon->Initialize(winApp);        
+	// ==============================
+	dxCommon = new DirectXCommon();
+	dxCommon->Initialize(winApp);
 
-	TextureManager::GetInstance()->SetDirectXCommon(dxCommon);
+	// ==============================
+	// SRVマネージャを作成・初期化
+	// ==============================
+	SrvManager* srvManager = new SrvManager();
+	srvManager->Initialize(dxCommon);
 
+	// ==============================
+	// TextureManagerを初期化
+	// LoadTextureより先に必ず呼ぶ
+	// ==============================
+	TextureManager::GetInstance()->Initialize(dxCommon, srvManager);
+
+	// ==============================
+	// テクスチャ読み込み
+	// Initializeの後に呼ぶ
+	// ==============================
 	TextureManager::GetInstance()->LoadTexture("resources/uvChecker.png");
 	TextureManager::GetInstance()->LoadTexture("monsterBall.png");
-
-	TextureManager::GetInstance()->Initialize();
-
+	TextureManager::GetInstance()->LoadTexture("resources/rostock_laage_airport_4k.dds");
 	SpriteCommon* spriteCommon = nullptr;
 	//スプライト共通部の初期化
 	spriteCommon = new SpriteCommon;
@@ -1016,7 +1031,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	sprite->Initialize(spriteCommon, "resources/uvChecker.png");
 	
 	// 1. DirectXCommonの初期化のあと、TextureManagerなどの後が良いです
-	ModelManager::GetInstance()->Initialize(dxCommon);
+	ModelManager::GetInstance()->Initialize(dxCommon,srvManager);
 
 	// 2. ここでモデルをロードします（ファイルパスを指定）
 	// これにより、ModelManager内の map にモデルデータが保管されます
@@ -1270,15 +1285,20 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			// 3Dオブジェクトの描画準備。3Dオブジェクトの描画に共通のグラフィックスコマンドを積む
 			object3dCommon->SetCommonDrawSetting();
 
+			// ==============================
+            // SRVマネージャのヒープをセット
+            // ==============================
+			srvManager->PreDraw();
+
 			//object3d->Draw();
 
 			// 描画
 			
 			//左
-			object3d_1->Draw();
+			//object3d_1->Draw();
 			//右
-			//object3d_2->Draw();
-
+			object3d_2->Draw();
+			
 			//dxCommon->GetCommandList()->SetPipelineState(object3dCommon->GetGraphicsPipelineStateSkybox());
 
 			// 2. 立方体の描画コマンドを呼び出す
@@ -1291,7 +1311,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			// 【スプライト描画の準備】
 			// --------------------------------------------------------------------------------------
 			// スプライト描画の共通設定を積む
-			spriteCommon->SetCommonDrawSettings(dxCommon->GetCommandList());
+			//spriteCommon->SetCommonDrawSettings(dxCommon->GetCommandList());
 
 			// [NEW] Sprite::Draw() を呼び出し、個別の描画コマンドを積む
 			//sprite->Draw(dxCommon->GetCommandList());
@@ -1302,35 +1322,35 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 			ID3D12GraphicsCommandList* commandList = dxCommon->GetCommandList();
 
-			// Particle用RootSignature
-			commandList->SetGraphicsRootSignature(particleRootSignature);
+			//// Particle用RootSignature
+			//commandList->SetGraphicsRootSignature(particleRootSignature);
 
-			// Particle用PipelineState
-			commandList->SetPipelineState(particleGraphicsPipelineState);
+			//// Particle用PipelineState
+			//commandList->SetPipelineState(particleGraphicsPipelineState);
 
-			// 頂点バッファ
-			commandList->IASetVertexBuffers(0, 1, &ringVertexBufferView);
+			//// 頂点バッファ
+			//commandList->IASetVertexBuffers(0, 1, &ringVertexBufferView);
 
-			// 三角形リスト
-			commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+			//// 三角形リスト
+			//commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-			// Material b0
-			commandList->SetGraphicsRootConstantBufferView(
-				0,
-				particleMaterialResource->GetGPUVirtualAddress()
-			);
+			//// Material b0
+			//commandList->SetGraphicsRootConstantBufferView(
+			//	0,
+			//	particleMaterialResource->GetGPUVirtualAddress()
+			//);
 
-			// Instancing用SRV t0 / rootParameter[1]
-			commandList->SetGraphicsRootDescriptorTable(
-				1,
-				dxCommon->GetSRVGPUDescriptorHandle(500)
-			);
+			//// Instancing用SRV t0 / rootParameter[1]
+			//commandList->SetGraphicsRootDescriptorTable(
+			//	1,
+			//	dxCommon->GetSRVGPUDescriptorHandle(500)
+			//);
 
-			// Texture用SRV t0 / rootParameter[2]
-			commandList->SetGraphicsRootDescriptorTable(
-				2,
-				dxCommon->GetSRVGPUDescriptorHandle(501)
-			);
+			//// Texture用SRV t0 / rootParameter[2]
+			//commandList->SetGraphicsRootDescriptorTable(
+			//	2,
+			//	dxCommon->GetSRVGPUDescriptorHandle(501)
+			//);
 
 			// リング描画
 			//commandList->DrawInstanced(
@@ -1351,17 +1371,17 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			//);
 
 			// Cylinder描画
-			commandList->IASetVertexBuffers(0, 1, &cylinderVertexBufferView);
+			//commandList->IASetVertexBuffers(0, 1, &cylinderVertexBufferView);
 
-			commandList->DrawInstanced(
-				kCylinderDivide * 6,
-				numInstance,
-				0,
-				0
-			);
+			//commandList->DrawInstanced(
+			//	kCylinderDivide * 6,
+			//	numInstance,
+			//	0,
+			//	0
+			//);
 
 
-			ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
+			//ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
 
 			dxCommon->PostDraw();
 		}
@@ -1433,6 +1453,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	delete object3dCommon;
 	delete camera;
+	delete srvManager;
 
 	ModelManager::GetInstance()->Finalize();
 

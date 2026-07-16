@@ -203,6 +203,11 @@ private:
     // テクスチャ切り出しサイズ
     Math::Vector2 textureSize_ = { 512.0f, 512.0f };
 
+    // ==============================
+    // 使用しているテクスチャのファイルパス
+    // ==============================
+    std::string textureFilePath_;
+
     //  テクスチャサイズをイメージに合わせる
     void AdjustTextureSize();
 

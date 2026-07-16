@@ -1,4 +1,5 @@
 #include "ModelManager.h"
+#include "SrvManager.h"
 #include <cassert>
 
 // 実体の定義
@@ -17,9 +18,9 @@ void ModelManager::Finalize() {
 }
 
 // 初期化：モデル共通部の生成と初期化
-void ModelManager::Initialize(DirectXCommon* dxCommon) {
+void ModelManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager) {
     modelCommon = new ModelCommon();
-    modelCommon->Initialize(dxCommon);
+    modelCommon->Initialize(dxCommon, srvManager);
 }
 
 // モデルのロード
