@@ -22,7 +22,9 @@ public:
 	static const uint32_t kMaxSRVCount;
 
 	ID3D12Device* GetDevice() const { return device_.Get(); }
+	ID3D12CommandQueue* GetCommandQueue() const { return commandQueue_.Get(); }
 	ID3D12GraphicsCommandList* GetCommandList() const { return commandList_.Get(); }
+	uint32_t GetSwapChainResourcesNum() const { return static_cast<uint32_t>(_countof(swapChainResources_)); }
 
 	/// <summary>
 	/// バッファリソースの生成
@@ -144,7 +146,6 @@ private:
 	void InitializeViewport();
 	void InitializeScissor(); 
 	void InitializeDXC();         // DXCコンパイラの初期化
-	void InitializeImGui();       // ImGuiのDirectX部分の初期化
 
 
 	void InitializeFixFPS();

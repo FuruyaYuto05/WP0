@@ -13,9 +13,6 @@
 #pragma comment(lib,"d3d12.lib")
 #pragma comment(lib,"dxgi.lib")
 
-#include "externals/imgui/imgui.h"
-#include "externals/imgui/imgui_impl_dx12.h"
-#include "externals/imgui/imgui_impl_win32.h"
 #include <thread>
 
 using namespace Microsoft::WRL;
@@ -516,29 +513,6 @@ void DirectXCommon::InitializeScissor()
 	scissorRect_.bottom = WinApp::kClientHeight;
 }
 
-void DirectXCommon::InitializeImGui()
-{
-	// 1. バージョンチェックとコンテキストの生成
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-
-	// 2. スタイルの設定
-	ImGui::StyleColorsDark();
-
-	// 3. Win32用の初期化
-	// WinAppインスタンスのウィンドウハンドルを使用
-	ImGui_ImplWin32_Init(winApp_->GetHwnd());
-
-	// 4. DirectX12用の初期化
-	// RTVフォーマットは DXGI_FORMAT_R8G8B8A8_UNORM_SRGB を使用
-	ImGui_ImplDX12_Init(device_.Get(),
-		2, // SwapChainのバッファ数 (固定値 2)
-		DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
-		srvDescriptorHeap_.Get(),
-		srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart(),
-		srvDescriptorHeap_->GetGPUDescriptorHandleForHeapStart());
-}
-
 void DirectXCommon::InitializeDXC()
 {
 	HRESULT hr;
@@ -636,10 +610,6 @@ void DirectXCommon::Initialize(WinApp* winApp)
 	// DXCコンパイラの生成
 	InitializeDXC();
 
-	// ImGuiの初期化
-	InitializeImGui();
-
-
 }
 
 void DirectXCommon::PreDraw(){
@@ -733,5 +703,4 @@ void DirectXCommon::PostDraw()
 
 	
 }
-
 

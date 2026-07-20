@@ -38,6 +38,7 @@ public:
 	// 指定したSRV番号のGPUハンドルを取得する
 	// ==============================
 	D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(uint32_t index);
+	ID3D12DescriptorHeap* GetDescriptorHeap() const { return descriptorHeap_.Get(); }
 
 	// ==============================
 	// テクスチャ用SRVを作成する

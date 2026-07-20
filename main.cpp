@@ -17,9 +17,6 @@
 #include <random>
 #include <cmath>
 
-#include "externals/imgui/imgui.h"
-#include "externals/imgui/imgui_impl_dx12.h"
-#include "externals/imgui/imgui_impl_win32.h"
 #include "externals/DirectXTex/DirectXTex.h"
 
 #include "WinApp.h"
@@ -39,11 +36,9 @@
 #include "SrvManager.h"
 #include "ParticleManager.h"
 #include "ParticleEmitter.h"
+#include "ImGuiManager.h"
 
 using namespace Microsoft::WRL;
-
-extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
 
 #pragma comment(lib,"dxcompiler.lib")
 #pragma comment(lib,"dxguid.lib")
@@ -55,10 +50,6 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 //ウィンドウプロシージャ
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg,
 	WPARAM wparam, LPARAM lparam) {
-	if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
-		return true;
-	}
-
 	//メッセージに応じてゲーム固有の処理を行う
 	switch (msg) {
 		//ウィンドウが破棄された
@@ -240,22 +231,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	SrvManager* srvManager = new SrvManager();
 	srvManager->Initialize(dxCommon);
 
+	ImGuiManager* imguiManager = new ImGuiManager();
+	imguiManager->Initialize(winApp, dxCommon, srvManager);
 
-	// ==============================
-	// ImGuiの初期化
-	//IMGUI_CHECKVERSION();
-	//ImGui::CreateContext();
-	//ImGui::StyleColorsDark();
-	//ImGui_ImplWin32_Init(winApp->GetHwnd());
-	//ImGui_ImplDX12_Init(
-	//	dxCommon->GetDevice(),
-	//	1,
-	//	DXGI_FORMAT_R8G8B8A8_UNORM,
-	//	// 👇あなたのSrvManagerに合わせて変更した部分です
-	//	nullptr, // ここはnullptrを渡しても、ImGuiがハンドルから自動でヒープを特定してくれます
-	//	srvManager->GetCPUDescriptorHandle(0),
-	//	srvManager->GetGPUDescriptorHandle(0)
-	//);
 
 	// ==============================
 	// TextureManagerを初期化
@@ -434,6 +412,23 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		{
 			//入力の更新  <= ❌ 初期化時に一度だけ呼ばれている
 			input->Update();
+			imguiManager->Begin();
+
+#ifdef USE_IMGUI
+			ImGui::Begin("Object3d_2 Settings");
+
+			Math::Vector3 position = object3d_2->GetTranslate();
+			if (ImGui::DragFloat3("Position", &position.x, 0.1f)) {
+				object3d_2->SetTranslate(position);
+			}
+
+			Math::Vector3 rotation = object3d_2->GetRotate();
+			if (ImGui::DragFloat3("Rotation", &rotation.x, 0.01f)) {
+				object3d_2->SetRotate(rotation);
+			}
+
+			ImGui::End();
+#endif
 
 			animationTime += kDeltaTime;
 			animationTime = std::fmod(animationTime, animation.duration);
@@ -454,6 +449,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 			//object3d->Update();
 
+			//アニメーション再生時のため
+			if (animatedCubeModel) {
+				animatedCubeModel->UpdateSkeleton(animation, animationTime);
+			}
 
 			// ==============================
             // カメラ行列を更新
@@ -493,101 +492,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 				sprite->Update();
 			}
 
-			ImGui_ImplDX12_NewFrame();
-			ImGui_ImplWin32_NewFrame();
-			ImGui::NewFrame();
+			imguiManager->End();
 
-			//開発用UIの処理
-			ImGui::ShowDemoWindow();
-
-			ImGui::Begin("Settings");
-		
-			// 1. 現在の位置を取得
-			Math::Vector2 currentPos = sprite->GetPosition();
-			Math::Vector3 currentRot = sprite->GetRotation();
-			
-			Math::Vector2 currentSize = sprite->GetSize();
-
-			// 2. DragFloat2 で編集（ここでは Vector3ではなく Vector2 が適切）
-			// ImGui::DragFloat2 を使って位置を編集します。
-			if (ImGui::DragFloat2("Position", &currentPos.x, 1.0f))
-			{
-				// 3. 編集された値を Setter で設定
-				sprite->SetPosition(currentPos);
-			}
-
-
-			// --- Rotation (Vector3) ---
-			if (ImGui::DragFloat3("Rotation", &currentRot.x, 0.01f)) {
-				// [FIX] Vector3 の変数を Setter に渡す
-				sprite->SetRotation(currentRot);
-			}
-
-			// [NEW] Color の Getter/Setter を使った ImGui ウィジェットを追加
-			Math::Vector4 currentColor = sprite->GetColor();
-
-			// DragFloat4 ではなく ColorEdit4 を使うことで、カラーピッカーが表示される
-			if (ImGui::ColorEdit4("Color", &currentColor.x, ImGuiColorEditFlags_AlphaPreview)) {
-				// 編集された値を Setter で設定
-				sprite->SetColor(currentColor);
-			}
-
-			if (ImGui::DragFloat2("Size", &currentSize.x, 0.1f, 0.1f, 1000.0f)) // 1.0f 単位で、最小 1.0f までの制限
-			{
-				sprite->SetSize(currentSize);
-			}
-
-			ImGui::Text("--- 3D Object ---");
-
-			// 現在の3Dオブジェクトの位置を取得
-			Math::Vector3 planeobjPos = object3d_1->GetTranslate();
-
-			Math::Vector3 axisobjPos = object3d_2->GetTranslate();
-
-			// DragFloat3 を使って、X, Y, Z の3つの値を操作できるようにする
-			if (ImGui::DragFloat3("Planeobj Position", &planeobjPos.x, 0.1f)) {
-				// 操作されたら、新しい位置をセットし直す
-				object3d_1->SetTranslate(planeobjPos);
-			}
-			// 回転の操作
-			Math::Vector3 planeobjRot = object3d_1->GetRotate();
-			if (ImGui::DragFloat3("Planeobj Rotation", &planeobjRot.x, 0.01f)) {
-				object3d_1->SetRotate(planeobjRot);
-			}
-
-			if (ImGui::DragFloat3("axisobj Position", &axisobjPos.x, 0.1f)) {
-				// 操作されたら、新しい位置をセットし直す
-				object3d_2->SetTranslate(axisobjPos);
-			}
-			Math::Vector3 axisobjRot = object3d_1->GetRotate();
-			if (ImGui::DragFloat3("axisobj Rotation", &axisobjRot.x, 0.01f)) {
-				object3d_2->SetRotate(axisobjRot);
-			}
-
-			ImGui::Text("--- Camera ---");
-
-			// ==============================
-			// カメラの位置をImGuiで操作
-			// ==============================
-			Math::Vector3 cameraPos = camera->GetTranslate();
-
-			if (ImGui::DragFloat3("Camera Position", &cameraPos.x, 0.1f)) {
-				camera->SetTranslate(cameraPos);
-			}
-
-			// ==============================
-			// カメラの回転をImGuiで操作
-			// ==============================
-			Math::Vector3 cameraRot = camera->GetRotate();
-
-			if (ImGui::DragFloat3("Camera Rotation", &cameraRot.x, 0.01f)) {
-				camera->SetRotate(cameraRot);
-			}
-
-			ImGui::End();
-
-			//ImGuiの内部コマンド生成
-			ImGui::Render();
 
 			// --- 描画前処理 ---
 			dxCommon->PreDraw();
@@ -598,8 +504,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			object3dCommon->SetCommonDrawSetting();
 			srvManager->PreDraw();
 
-			// object3d_1->Draw();
-			// object3d_2->Draw();
+			//object3d_1->Draw();
+			object3d_2->Draw();
 
 			// ==============================/
 			// Particle描画
@@ -637,8 +543,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			
 
 
-			ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
 
+			imguiManager->Draw();
 			dxCommon->PostDraw();
 		}
 
@@ -662,9 +568,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	delete input;
 
-	ImGui_ImplDX12_Shutdown();
-	ImGui_ImplWin32_Shutdown();
-	ImGui::DestroyContext();
 
 	// スプライトの解放
 	for (Sprite* sprite : sprites) {
@@ -690,6 +593,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	// ==============================
 	delete object3dCommon;
 	delete camera;
+	imguiManager->Finalize();
+	delete imguiManager;
 	delete srvManager;
 
 	// ==============================
