@@ -240,6 +240,23 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	SrvManager* srvManager = new SrvManager();
 	srvManager->Initialize(dxCommon);
 
+
+	// ==============================
+	// ImGuiの初期化
+	//IMGUI_CHECKVERSION();
+	//ImGui::CreateContext();
+	//ImGui::StyleColorsDark();
+	//ImGui_ImplWin32_Init(winApp->GetHwnd());
+	//ImGui_ImplDX12_Init(
+	//	dxCommon->GetDevice(),
+	//	1,
+	//	DXGI_FORMAT_R8G8B8A8_UNORM,
+	//	// 👇あなたのSrvManagerに合わせて変更した部分です
+	//	nullptr, // ここはnullptrを渡しても、ImGuiがハンドルから自動でヒープを特定してくれます
+	//	srvManager->GetCPUDescriptorHandle(0),
+	//	srvManager->GetGPUDescriptorHandle(0)
+	//);
+
 	// ==============================
 	// TextureManagerを初期化
 	// LoadTextureより先に必ず呼ぶ
@@ -620,7 +637,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			
 
 
-			//ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
+			ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), dxCommon->GetCommandList());
 
 			dxCommon->PostDraw();
 		}
