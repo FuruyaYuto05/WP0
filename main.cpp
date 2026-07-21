@@ -427,6 +427,12 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 				object3d_2->SetRotate(rotation);
 			}
 
+			Math::Vector3 scale = object3d_2->GetScale();
+			if (ImGui::DragFloat3("Scale", &scale.x, 0.01f)) {
+				object3d_2->SetScale(scale);
+			}
+
+
 			ImGui::End();
 #endif
 
