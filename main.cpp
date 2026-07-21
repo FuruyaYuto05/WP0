@@ -13,6 +13,7 @@
 #include <dxgidebug.h>
 #include <dxcapi.h>
 #include <fstream>
+#include <mfapi.h>
 #include <sstream>
 #include <random>
 #include <cmath>
@@ -37,6 +38,7 @@
 #include "ParticleManager.h"
 #include "ParticleEmitter.h"
 #include "ImGuiManager.h"
+#include "Sound.h"
 
 using namespace Microsoft::WRL;
 
@@ -46,6 +48,7 @@ using namespace Microsoft::WRL;
 #pragma comment(lib,"dxgi.lib")
 #pragma comment(lib,"dinput8.lib")
 #pragma comment(lib,"dxguid.lib")
+#pragma comment(lib,"mfplat.lib")
 
 //ウィンドウプロシージャ
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg,
@@ -217,6 +220,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	winApp = new WinApp();
 	winApp->Initialize();
 
+	// Media Foundationの初期化
+	HRESULT hr = MFStartup(MF_VERSION, MFSTARTUP_NOSOCKET);
+	assert(SUCCEEDED(hr));
+
+	Sound* sound = new Sound();
+	sound->Initialize();
+	SoundData soundData1 = sound->LoadFile("resources/Alarm01.wav");
+	sound->PlayWave(soundData1);
+
 	DirectXCommon* dxCommon = nullptr;       
 
 	// ==============================
@@ -311,7 +323,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	IDXGIFactory7* dxgiFactory = nullptr;
 	////HRESULTはWindows刑のエラーコードであり、
 	////関数が成功したかどうかSUCCEDEDマクロで判定できる
-	HRESULT hr = CreateDXGIFactory(IID_PPV_ARGS(&dxgiFactory));
+	hr = CreateDXGIFactory(IID_PPV_ARGS(&dxgiFactory));
 
 	ID3D12Device* device = nullptr;
 
@@ -602,6 +614,15 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	imguiManager->Finalize();
 	delete imguiManager;
 	delete srvManager;
+
+	// XAudio2を停止してから、読み込んだ波形データを解放する
+	sound->Finalize();
+	sound->Unload(&soundData1);
+	delete sound;
+
+	// Media Foundationの終了処理
+	hr = MFShutdown();
+	assert(SUCCEEDED(hr));
 
 	// ==============================
 	// Windows終了処理
