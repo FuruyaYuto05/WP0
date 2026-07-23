@@ -50,6 +50,10 @@ public: // 構造体
         Math::Matrix4x4 WorldInverseTranspose;
     };
 
+    struct CameraForGPU {
+        Math::Vector3 worldPosition;
+    };
+
     struct DirectionalLight {
         Math::Vector4 color;     // ライトの色
         Math::Vector3 direction; // ライトの向き
@@ -73,7 +77,7 @@ public: // メンバ関数
     // .objファイルの読み取り
     //void LoadObjFile(const std::string& directoryPath, const std::string& filename);
 
-    
+
 
 private: // メンバ変数
     Object3dCommon* object3dCommon = nullptr;
@@ -109,6 +113,9 @@ private: // メンバ変数
     Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource;
     DirectionalLight* directionalLightData = nullptr;
 
+    Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource;
+    CameraForGPU* cameraData = nullptr;
+
 
     //// 頂点データ作成
     //void CreateVertexData();
@@ -118,6 +125,7 @@ private: // メンバ変数
     void CreateTransformationMatrixData();
 
     void CreateDirectionalLightData();
+    void CreateCameraData();
 
 public:
     // --- 追加：setter ---
@@ -130,6 +138,8 @@ public:
     const Math::Vector3& GetScale() const { return transform.scale; }
     const Math::Vector3& GetRotate() const { return transform.rotate; }
     const Math::Vector3& GetTranslate() const { return transform.translate; }
+    DirectionalLight& GetDirectionalLight() { return *directionalLightData; }
+    Model* GetModel() const { return model_; }
 
     // ==============================
     // このObject3dが使うカメラを設定する

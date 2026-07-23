@@ -33,6 +33,8 @@ public: // 構造体 (Object3dから引っ越し)
         int32_t enableLighting;
         float padding[3];
         Math::Matrix4x4 uvTransform;
+        float shininess;
+        float paddingShininess[3];
     };
 
     struct MaterialData {
@@ -119,7 +121,7 @@ private: // メンバ変数
     ModelData modelData_;
 
     Skeleton skeleton_;
-	SkinCluster skinCluster_;
+    SkinCluster skinCluster_;
 
     // 頂点リソース関連 (Object3dから引っ越し)
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
@@ -141,7 +143,7 @@ private: // メンバ変数
     Skeleton CreateSkeleton(const Node& rootNode);
     int32_t CreateJoint(const Node& node, const std::optional<int32_t>& parent, std::vector<Joint>& joints);
 
-    SkinCluster CreateSkinCluster(const Skeleton& skeleton,const ModelData& modelData);
+    SkinCluster CreateSkinCluster(const Skeleton& skeleton, const ModelData& modelData);
 
     void ApplyAnimation(Skeleton& skeleton, const Animation& animation, float animationTime);
 
@@ -159,6 +161,9 @@ public: // メンバ関数
     void Draw();
 
     void UpdateSkeleton(const Animation& animation, float animationTime);
+
+    float GetShininess() const { return materialData_->shininess; }
+    void SetShininess(float shininess) { materialData_->shininess = shininess; }
 
 private: // メンバ関数 (Object3dから引っ越し)
     void CreateVertexData();

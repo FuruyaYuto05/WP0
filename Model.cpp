@@ -39,7 +39,7 @@ void Model::Initialize(ModelCommon* modelCommon, const std::string& directoryPat
         skinCluster_ = CreateSkinCluster(skeleton_, modelData_);
         isSkinned_ = true;
     } else {
-		isSkinned_ = false;
+        isSkinned_ = false;
     }
 
     CreateMaterialData();
@@ -97,8 +97,9 @@ void Model::CreateMaterialData() {
     materialResource_ = modelCommon_->GetDxCommon()->CreateBufferResource(sizeof(Material));
     materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
     materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-    materialData_->enableLighting = false;
+    materialData_->enableLighting = true;
     materialData_->uvTransform = Math::MakeIdentity4x4();
+    materialData_->shininess = 32.0f;
 }
 
 void Model::Draw() {
@@ -138,7 +139,7 @@ void Model::Draw() {
     if (isSkinned_) {
         // MatrixPalette
         commandList->SetGraphicsRootDescriptorTable(
-            4,
+            5,
             skinCluster_.paletteSrvHandle.second
         );
     }
@@ -651,7 +652,7 @@ Model::MaterialData Model::LoadMaterialTemplateFile(const std::string& directory
         std::string identifier;
         std::istringstream s(line);
         s >> identifier;
-        if (identifier == "map_Kd") {
+        if (identifier == "map_Kd" && materialData.textureFilePath.empty()) {
             std::string textureFilename;
             s >> textureFilename;
             materialData.textureFilePath = directoryPath + "/" + textureFilename;

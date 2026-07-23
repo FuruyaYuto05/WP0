@@ -34,6 +34,7 @@ void Object3d::Initialize(Object3dCommon* object3dCommon)
     CreateTransformationMatrixData();
 
     CreateDirectionalLightData();
+    CreateCameraData();
 }
 
 
@@ -64,57 +65,68 @@ void Object3d::CreateDirectionalLightData() {
     directionalLightData->intensity = 1.0f;
 }
 
+void Object3d::CreateCameraData() {
+    cameraResource = object3dCommon->GetDxCommon()->CreateBufferResource(sizeof(CameraForGPU));
+    cameraResource->Map(0, nullptr, reinterpret_cast<void**>(&cameraData));
+    cameraData->worldPosition = { 0.0f, 0.0f, 0.0f };
+}
+
 
 // ... (既存のインクルード) ...
 
 void Object3d::Update() {
-	// ==============================
-	// Transform から WorldMatrix を作る
-	// ==============================
-	Math::Matrix4x4 worldMatrix =
-		Math::MakeAffineMatrix(
-			transform.scale,
-			transform.rotate,
-			transform.translate
-		);
+    // ==============================
+    // Transform から WorldMatrix を作る
+    // ==============================
+    Math::Matrix4x4 worldMatrix =
+        Math::MakeAffineMatrix(
+            transform.scale,
+            transform.rotate,
+            transform.translate
+        );
 
-	// ==============================
-	// localMatrix を掛けた WorldMatrix を作る
-	// ==============================
-	Math::Matrix4x4 worldMatrixWithLocal =
-		Math::Multiply(localMatrix_, worldMatrix);
+    // ==============================
+    // localMatrix を掛けた WorldMatrix を作る
+    // ==============================
+    Math::Matrix4x4 worldMatrixWithLocal =
+        Math::Multiply(localMatrix_, worldMatrix);
 
-	// ==============================
-	// WVP行列を入れる変数
-	// ==============================
-	Math::Matrix4x4 worldViewProjectionMatrix;
+    // ==============================
+    // WVP行列を入れる変数
+    // ==============================
+    Math::Matrix4x4 worldViewProjectionMatrix;
 
-	// ==============================
-	// カメラがセットされている場合
-	// CameraのViewProjectionを使う
-	// ==============================
-	if (camera_) {
-		worldViewProjectionMatrix =
-			Math::Multiply(
-				worldMatrixWithLocal,
-				camera_->GetViewProjectionMatrix()
-			);
-	} else {
-		// ==============================
-		// カメラがない場合はWorldだけ使う
-		// 一応描画できるようにしておく
-		// ==============================
-		worldViewProjectionMatrix = worldMatrixWithLocal;
-	}
+    // ==============================
+    // カメラがセットされている場合
+    // CameraのViewProjectionを使う
+    // ==============================
+    if (camera_) {
+        worldViewProjectionMatrix =
+            Math::Multiply(
+                worldMatrixWithLocal,
+                camera_->GetViewProjectionMatrix()
+            );
+    } else {
+        // ==============================
+        // カメラがない場合はWorldだけ使う
+        // 一応描画できるようにしておく
+        // ==============================
+        worldViewProjectionMatrix = worldMatrixWithLocal;
+    }
 
-	// ==============================
-	// GPUに送る行列を書き込む
-	// ==============================
-	transformationMatrixData->WVP = worldViewProjectionMatrix;
-	transformationMatrixData->World = worldMatrixWithLocal;
+    // ==============================
+    // GPUに送る行列を書き込む
+    // ==============================
+    transformationMatrixData->WVP = worldViewProjectionMatrix;
+    transformationMatrixData->World = worldMatrixWithLocal;
 
-	transformationMatrixData->WorldInverseTranspose =
-		Math::Transpose(Math::Inverse(worldMatrixWithLocal));
+    transformationMatrixData->WorldInverseTranspose =
+        Math::Transpose(Math::Inverse(worldMatrixWithLocal));
+
+    if (camera_) {
+        const Math::Matrix4x4& cameraWorld = camera_->GetWorldMatrix();
+        cameraData->worldPosition = { cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+    }
 }
 
 void Object3d::Draw() {
@@ -135,6 +147,7 @@ void Object3d::Draw() {
     // 5. 平行光源CBufferの場所を設定
     // (※ rootParameters の 3番目として追加されている想定です)
     commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource->GetGPUVirtualAddress());
+    commandList->SetGraphicsRootConstantBufferView(4, cameraResource->GetGPUVirtualAddress());
 
     if (model_) {
         model_->Draw();
