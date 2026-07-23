@@ -199,7 +199,7 @@ DirectX::ScratchImage DirectXCommon::LoadTexture(const std::string& filePath)
 	return mipImages;
 }
 
-ID3D12Resource* CreateDepthStencilTextureResource(ID3D12Device* device, int32_t width, int32_t height)
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(ID3D12Device* device, int32_t width, int32_t height)
 {
 	D3D12_RESOURCE_DESC resourceDesc{};
 	resourceDesc.Width = width;
@@ -218,14 +218,14 @@ ID3D12Resource* CreateDepthStencilTextureResource(ID3D12Device* device, int32_t 
 	depthClearValue.DepthStencil.Depth = 1.0f;
 	depthClearValue.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-	ID3D12Resource* resource = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Resource> resource;
 	HRESULT hr = device->CreateCommittedResource(
 		&heapProperties,
 		D3D12_HEAP_FLAG_NONE,
 		&resourceDesc,
 		D3D12_RESOURCE_STATE_DEPTH_WRITE,
 		&depthClearValue,
-		IID_PPV_ARGS(&resource));
+		IID_PPV_ARGS(resource.GetAddressOf()));
 	assert(SUCCEEDED(hr));
 
 	return resource;
@@ -290,10 +290,9 @@ void DirectXCommon::InitializeDevice()
 	// 1. デバッグレイヤーをオンに (DXGIファクトリー生成前)
 #ifdef _DEBUG
 	// デバッグレイヤーを有効化する
-	ID3D12Debug* debugController = nullptr;
-	if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController)))) {
+	Microsoft::WRL::ComPtr<ID3D12Debug> debugController;
+	if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(debugController.GetAddressOf())))) {
 		debugController->EnableDebugLayer();
-		debugController->Release();
 	}
 #endif
 
@@ -335,8 +334,8 @@ void DirectXCommon::InitializeDevice()
 
 	// 5. エラー時にブレークさせる設定 (デバッグレイヤーがオンの場合のみ)
 #ifdef _DEBUG
-	ID3D12InfoQueue* infoQueue = nullptr;
-	if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue)))) {
+	Microsoft::WRL::ComPtr<ID3D12InfoQueue> infoQueue;
+	if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(infoQueue.GetAddressOf())))) {
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, true);
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, true);
 
@@ -352,7 +351,6 @@ void DirectXCommon::InitializeDevice()
 		filter.DenyList.pSeverityList = severities;
 		infoQueue->PushStorageFilter(&filter);
 
-		infoQueue->Release();
 	}
 #endif // _DEBUG
 }
@@ -425,16 +423,16 @@ void DirectXCommon::InitializeSwapchain()
 	assert(SUCCEEDED(hr));
 
 
-	
+
 }
 
 void DirectXCommon::InitializeDepthBufferResource()
 {
 	// 深度バッファリソースの生成
 	// ID3D12Resource* depthStencilResource = CreateDepthStencilTextureResource(device, WinApp::kClientWidth, WinApp::kClientHeight); // main.cppの古いコード
-	depthStencilResource_.Attach(CreateDepthStencilTextureResource(device_.Get(), WinApp::kClientWidth, WinApp::kClientHeight)); // ✅ ComPtr修正 (.Attachを使用)
+	depthStencilResource_ = CreateDepthStencilTextureResource(device_.Get(), WinApp::kClientWidth, WinApp::kClientHeight);
 
-	
+
 }
 
 void DirectXCommon::InitializeDSV()
@@ -613,7 +611,7 @@ void DirectXCommon::Initialize(WinApp* winApp)
 
 }
 
-void DirectXCommon::PreDraw(){
+void DirectXCommon::PreDraw() {
 
 	HRESULT hr;
 
@@ -702,6 +700,5 @@ void DirectXCommon::PostDraw()
 	// FPS固定
 	UpdateFixFPS();
 
-	
-}
 
+}

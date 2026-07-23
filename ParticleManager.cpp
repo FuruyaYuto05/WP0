@@ -6,15 +6,10 @@
 
 #include <cassert>
 
-ParticleManager* ParticleManager::instance = nullptr;
-
 ParticleManager* ParticleManager::GetInstance()
 {
-    if (instance == nullptr) {
-        instance = new ParticleManager();
-    }
-
-    return instance;
+    static ParticleManager instance;
+    return &instance;
 }
 
 void ParticleManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
@@ -362,8 +357,13 @@ void ParticleManager::Emit(
 
 void ParticleManager::Finalize()
 {
-    delete instance;
-    instance = nullptr;
+    particleGroups_.clear();
+    materialResource_.Reset();
+    vertexResource_.Reset();
+    graphicsPipelineState_.Reset();
+    rootSignature_.Reset();
+    dxCommon_ = nullptr;
+    srvManager_ = nullptr;
 }
 
 
@@ -444,14 +444,14 @@ void ParticleManager::CreateRootSignature()
     // ==============================
     // RootSignature作成
     // ==============================
-    ID3DBlob* signatureBlob = nullptr;
-    ID3DBlob* errorBlob = nullptr;
+    Microsoft::WRL::ComPtr<ID3DBlob> signatureBlob;
+    Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
 
     HRESULT hr = D3D12SerializeRootSignature(
         &descriptionRootSignature,
         D3D_ROOT_SIGNATURE_VERSION_1,
-        &signatureBlob,
-        &errorBlob
+        signatureBlob.GetAddressOf(),
+        errorBlob.GetAddressOf()
     );
 
     if (FAILED(hr)) {
@@ -469,11 +469,6 @@ void ParticleManager::CreateRootSignature()
     );
     assert(SUCCEEDED(hr));
 
-    signatureBlob->Release();
-
-    if (errorBlob) {
-        errorBlob->Release();
-    }
 }
 
 void ParticleManager::CreateGraphicsPipeline()

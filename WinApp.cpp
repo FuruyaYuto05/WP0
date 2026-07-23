@@ -1,6 +1,7 @@
 #include "WinApp.h"
 #include <cstdint>
 #include <d3d12.h>
+#include <wrl.h>
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui_impl_win32.h"
 
@@ -52,7 +53,7 @@ void WinApp::Initialize()
 
 	HRESULT hr = CoInitializeEx(0, COINIT_MULTITHREADED);
 
-	
+
 
 	//ウィンドウプロシージャ
 	wc.lpfnWndProc = WindowProc;
@@ -75,7 +76,7 @@ void WinApp::Initialize()
 	AdjustWindowRect(&wrc, WS_OVERLAPPEDWINDOW, false);
 
 	//ウィンドウの生成
-     hwnd = CreateWindow(
+	hwnd = CreateWindow(
 		wc.lpszClassName,
 		L"CG2",
 		WS_OVERLAPPEDWINDOW,
@@ -89,8 +90,8 @@ void WinApp::Initialize()
 		nullptr);
 
 #ifdef _DEBUG
-	ID3D12Debug1* debugController = nullptr;
-	if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController)))) {
+	Microsoft::WRL::ComPtr<ID3D12Debug1> debugController;
+	if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(debugController.GetAddressOf())))) {
 		debugController->EnableDebugLayer();
 		debugController->SetEnableGPUBasedValidation(TRUE);
 	}
@@ -103,8 +104,7 @@ void WinApp::Initialize()
 }
 
 void WinApp::Update()
-{
-}
+{}
 
 void WinApp::Finalize()
 {

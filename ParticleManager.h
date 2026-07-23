@@ -29,7 +29,7 @@ public:
     // ==============================
     // パーティクルグループ作成
     // ==============================
-    void CreateParticleGroup(const std::string& name,const std::string& textureFilePath);
+    void CreateParticleGroup(const std::string& name, const std::string& textureFilePath);
 
     // ==============================
     // 更新
@@ -65,8 +65,6 @@ private:
     // ==============================
     // シングルトン
     // ==============================
-    static ParticleManager* instance;
-
     // ==============================
     // DirectXCommon
     // ==============================
@@ -77,54 +75,54 @@ private:
     // ==============================
     SrvManager* srvManager_ = nullptr;
 
-	// ==============================
-	// パーティクル1個分のデータ構造体
-	// ==============================
+    // ==============================
+    // パーティクル1個分のデータ構造体
+    // ==============================
     struct Particle
     {
-		Math::Transform transform; 
-		Math::Vector3 velocity;
-		Math::Vector4 color;
-		float lifeTime;
-		float currentTime;
+        Math::Transform transform;
+        Math::Vector3 velocity;
+        Math::Vector4 color;
+        float lifeTime;
+        float currentTime;
     };
 
-	// ==============================
+    // ==============================
     // GPUに送るパーティクルデータ
-	// ==============================
-	struct ParticleForGPU
+    // ==============================
+    struct ParticleForGPU
     {
-		Math::Matrix4x4 WVP;
-		Math::Matrix4x4 World;
+        Math::Matrix4x4 WVP;
+        Math::Matrix4x4 World;
         Math::Vector4 color;
     };
 
-	// ==============================
+    // ==============================
     // テクスチャごとのパーティクルグループ
-	// ==============================
-	struct ParticleGroup
+    // ==============================
+    struct ParticleGroup
     {
-		// ==============================
-		// マテリアルデータ
+        // ==============================
+        // マテリアルデータ
         // テクスチャファイルパスとテクスチャ番号
-		// ==============================
-		std::string textureFilePath;
-		uint32_t textureIndex = 0;
+        // ==============================
+        std::string textureFilePath;
+        uint32_t textureIndex = 0;
 
-		// ==============================
-		// パーティクルのリスト
-		// ==============================
-		std::list<Particle> particles;
+        // ==============================
+        // パーティクルのリスト
+        // ==============================
+        std::list<Particle> particles;
 
-		// ==============================
+        // ==============================
         // インスタンシング用SRV番号
-		// ==============================
+        // ==============================
         uint32_t instancingSrvIndex = 0;
 
-		// ==============================
+        // ==============================
         // インスタンシング用リソース
-		// ==============================
-		Microsoft::WRL::ComPtr<ID3D12Resource> instancingResource;
+        // ==============================
+        Microsoft::WRL::ComPtr<ID3D12Resource> instancingResource;
 
         // ==============================
         // インスタンシング用データ書き込み先

@@ -8,21 +8,25 @@
 #include "SpriteCommon.h"
 #include "TextureManager.h"
 #include <imgui.h>
+#include <memory>
+
+TitleScene::TitleScene() = default;
+TitleScene::~TitleScene() = default;
 
 void TitleScene::Initialize() {
 	TextureManager::GetInstance()->LoadTexture("resources/uvChecker.png");
-	titleSprite_ = new Sprite();
+	titleSprite_ = std::make_unique<Sprite>();
 	titleSprite_->Initialize(SpriteCommon::GetInstance(), "resources/uvChecker.png");
 	titleSprite_->SetPosition({ 640.0f, 360.0f });
 	titleSprite_->SetSize({ 320.0f, 180.0f });
 }
-void TitleScene::Finalize() { delete titleSprite_; titleSprite_ = nullptr; }
+void TitleScene::Finalize() { titleSprite_.reset(); }
 void TitleScene::Update() {
 	titleSprite_->Update();
 
 	// Enterキーでゲームプレイシーンへの切り替えを予約する
 	if (input_->Pushkey(DIK_RETURN)) {
-		sceneManager_->SetNextScene(new GamePlayScene());
+		sceneManager_->SetNextScene(std::make_unique<GamePlayScene>());
 	}
 #ifdef USE_IMGUI
 	ImGui::Begin("Title Scene");

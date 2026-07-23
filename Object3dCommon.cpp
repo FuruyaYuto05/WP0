@@ -1,10 +1,10 @@
 #include "Object3dCommon.h"
-#include "DirectXCommon.h" 
 
 Object3dCommon* Object3dCommon::GetInstance() {
     static Object3dCommon instance;
     return &instance;
 }
+#include "DirectXCommon.h" // ← 追加: DirectXCommonの機能を使うために必要
 
 // 引数で dxCommon を受け取るように変更
 void Object3dCommon::Initialize(DirectXCommon* dxCommon)
@@ -56,10 +56,10 @@ void Object3dCommon::CreateRootSignature()
     rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     rootParameters[3].Descriptor.ShaderRegister = 1;
 
-	rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-	rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-	rootParameters[4].DescriptorTable.pDescriptorRanges = descriptorRangeForMatrixPalette;
-	rootParameters[4].DescriptorTable.NumDescriptorRanges = _countof(descriptorRangeForMatrixPalette);
+    rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+    rootParameters[4].DescriptorTable.pDescriptorRanges = descriptorRangeForMatrixPalette;
+    rootParameters[4].DescriptorTable.NumDescriptorRanges = _countof(descriptorRangeForMatrixPalette);
 
     descriptionRootSignature.pParameters = rootParameters;
     descriptionRootSignature.NumParameters = _countof(rootParameters);
@@ -77,9 +77,9 @@ void Object3dCommon::CreateRootSignature()
     descriptionRootSignature.pStaticSamplers = staticSamplers;
     descriptionRootSignature.NumStaticSamplers = _countof(staticSamplers);
 
-    ID3DBlob* signatureBlob = nullptr;
-    ID3DBlob* errorBlob = nullptr;
-    HRESULT hr = D3D12SerializeRootSignature(&descriptionRootSignature, D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
+    Microsoft::WRL::ComPtr<ID3DBlob> signatureBlob;
+    Microsoft::WRL::ComPtr<ID3DBlob> errorBlob;
+    HRESULT hr = D3D12SerializeRootSignature(&descriptionRootSignature, D3D_ROOT_SIGNATURE_VERSION_1, signatureBlob.GetAddressOf(), errorBlob.GetAddressOf());
     if (FAILED(hr)) {
         assert(false);
     }
@@ -88,11 +88,10 @@ void Object3dCommon::CreateRootSignature()
         0,
         signatureBlob->GetBufferPointer(),
         signatureBlob->GetBufferSize(),
-        IID_PPV_ARGS(&rootSignature_)
+        IID_PPV_ARGS(rootSignature_.GetAddressOf())
     );
     assert(SUCCEEDED(hr));
 
-    signatureBlob->Release();
 }
 
 // ... (これまでの関数の実装) ...
@@ -159,11 +158,11 @@ void Object3dCommon::CreateGraphicsPipeline()
     auto vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Object3d.VS.hlsl", L"vs_6_0");
     auto pixelShaderBlob = dxCommon_->CompileShader(L"resources/shaders/Object3d.PS.hlsl", L"ps_6_0");
 
-	// アニメーション用のシェーダーコンパイル
+    // アニメーション用のシェーダーコンパイル
     //auto vertexShaderBlob = dxCommon_->CompileShader(L"resources/shaders/SkinningObject3d.VS.hlsl", L"vs_6_0");
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC graphicsPipelineStateDesc{};
-    graphicsPipelineStateDesc.pRootSignature = rootSignature_;
+    graphicsPipelineStateDesc.pRootSignature = rootSignature_.Get();
     graphicsPipelineStateDesc.InputLayout = inputLayOutDesc;
     graphicsPipelineStateDesc.VS = { vertexShaderBlob->GetBufferPointer(), vertexShaderBlob->GetBufferSize() };
     graphicsPipelineStateDesc.PS = { pixelShaderBlob->GetBufferPointer(), pixelShaderBlob->GetBufferSize() };
@@ -186,7 +185,7 @@ void Object3dCommon::CreateGraphicsPipeline()
     // 通常のパイプラインステートを作成
     HRESULT hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(
         &graphicsPipelineStateDesc,
-        IID_PPV_ARGS(&graphicsPipelineState_)
+        IID_PPV_ARGS(graphicsPipelineState_.GetAddressOf())
     );
     assert(SUCCEEDED(hr));
 
@@ -241,9 +240,9 @@ void Object3dCommon::SetCommonDrawSetting()
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
 
     // ルートシグネチャをセットするコマンド
-    commandList->SetGraphicsRootSignature(rootSignature_);
+    commandList->SetGraphicsRootSignature(rootSignature_.Get());
     // グラフィックスパイプラインステートをセットするコマンド
-    commandList->SetPipelineState(graphicsPipelineState_);
+    commandList->SetPipelineState(graphicsPipelineState_.Get());
     // プリミティブトポロジーをセットするコマンド
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }

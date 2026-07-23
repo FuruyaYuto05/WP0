@@ -26,11 +26,9 @@ private:
     ModelManager(const ModelManager&) = delete;
     ModelManager& operator=(const ModelManager&) = delete;
 
-    static ModelManager* instance;
-
     // モデルデータをファイルパス（文字列）で管理する
     std::map<std::string, std::unique_ptr<Model>> models;
 
     // モデル共通部
-    ModelCommon* modelCommon = nullptr;
+    std::unique_ptr<ModelCommon> modelCommon;
 };

@@ -12,13 +12,13 @@ public:
     //namespace省略
     template <class T> using Comptr = Microsoft::WRL::ComPtr<T>;
 
-public: 
+public:
     Input();  // コンストラクタの宣言
     ~Input(); // デストラクタの宣言
-    
+
     // メンバ関数
     // 初期化関数にHINSTANCEとHWNDを追加
-    void Initialize(WinApp* winApp );
+    void Initialize(WinApp* winApp);
     // 更新
     void Update();
 
@@ -27,10 +27,10 @@ public:
 
 private: // メンバ変数（外部から直接アクセスさせない）
     // DirectInputオブジェクト
-    IDirectInput8* directInput = nullptr;
+    Microsoft::WRL::ComPtr<IDirectInput8> directInput;
 
     // キーボードデバイス
-    IDirectInputDevice8* keyboard;
+    Microsoft::WRL::ComPtr<IDirectInputDevice8> keyboard;
 
     // キーボードの現在の状態を保持する配列
     // 256個のキーの状態

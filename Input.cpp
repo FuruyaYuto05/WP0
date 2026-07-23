@@ -18,12 +18,8 @@ Input::~Input()
 	// DirectInputリソースの解放 (Release) 処理があればここで行う
 	if (keyboard) {
 		keyboard->Unacquire(); // デバイスの解放
-		keyboard->Release();
-		keyboard = nullptr;
 	}
 	if (directInput) {
-		directInput->Release();
-		directInput = nullptr;
 	}
 }
 
@@ -31,19 +27,19 @@ void Input::Initialize(WinApp* winApp)
 {
 
 	// DirectInputオブジェクトの生成
-	
+
 	HRESULT result = DirectInput8Create(
 		GetModuleHandle(nullptr), // ② WinMainのhInstaceでもOKですが、ここではモジュールハンドルを取得しています
 		DIRECTINPUT_VERSION,
 		IID_IDirectInput8,
-		(void**)&directInput,
+		reinterpret_cast<void**>(directInput.GetAddressOf()),
 		nullptr
 	);
 	assert(SUCCEEDED(result));
 
 	//キーボードデバイスの生成
-	
-	result = directInput->CreateDevice(GUID_SysKeyboard, &keyboard, NULL);
+
+	result = directInput->CreateDevice(GUID_SysKeyboard, keyboard.GetAddressOf(), NULL);
 	assert(SUCCEEDED(result));
 
 	result = keyboard->SetDataFormat(&c_dfDIKeyboard);
@@ -51,7 +47,7 @@ void Input::Initialize(WinApp* winApp)
 
 	result = keyboard->SetCooperativeLevel(winApp->GetHwnd(), DISCL_FOREGROUND | DISCL_NONEXCLUSIVE | DISCL_NOWINKEY);
 	assert(SUCCEEDED(result));
-	
+
 	this->winApp = winApp;
 }
 

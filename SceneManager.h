@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BaseScene.h"
+#include <memory>
 
 class Input;
 
@@ -10,7 +11,7 @@ public:
 	static SceneManager* GetInstance();
 
 	// 次のシーンを予約する
-	void SetNextScene(BaseScene* nextScene) { nextScene_ = nextScene; }
+	void SetNextScene(std::unique_ptr<BaseScene> nextScene) { nextScene_ = std::move(nextScene); }
 	void SetInput(Input* input) { input_ = input; }
 	void Update();
 	void Draw();
@@ -23,8 +24,8 @@ private:
 	SceneManager& operator=(const SceneManager&) = delete;
 
 	// 今のシーン（実行中のシーン）
-	BaseScene* scene_ = nullptr;
+	std::unique_ptr<BaseScene> scene_;
 	// 次のシーン（予約中のシーン）
-	BaseScene* nextScene_ = nullptr;
+	std::unique_ptr<BaseScene> nextScene_;
 	Input* input_ = nullptr;
 };

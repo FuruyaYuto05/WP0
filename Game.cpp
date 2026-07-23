@@ -5,12 +5,13 @@
 #include "ImGuiManager.h"
 #include "SrvManager.h"
 #include "DirectXCommon.h"
+#include <memory>
 
 void Game::Initialize() {
 	Framework::Initialize();
 	sceneManager_ = SceneManager::GetInstance();
-	sceneManager_->SetInput(input_);
-	sceneManager_->SetNextScene(new TitleScene());
+	sceneManager_->SetInput(input_.get());
+	sceneManager_->SetNextScene(std::make_unique<TitleScene>());
 }
 void Game::Finalize() { sceneManager_->Finalize(); sceneManager_ = nullptr; Framework::Finalize(); }
 void Game::Update() {

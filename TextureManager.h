@@ -12,8 +12,6 @@ class SrvManager;
 class TextureManager
 {
 private:
-    static TextureManager* instance;
-
     TextureManager() = default;
     ~TextureManager() = default;
 

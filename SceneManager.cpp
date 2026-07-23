@@ -12,11 +12,9 @@ SceneManager::~SceneManager() {
 void SceneManager::Finalize() {
 	if (scene_) {
 		scene_->Finalize();
-		delete scene_;
-		scene_ = nullptr;
+		scene_.reset();
 	}
-	delete nextScene_;
-	nextScene_ = nullptr;
+	nextScene_.reset();
 }
 
 void SceneManager::Update() {
@@ -24,11 +22,10 @@ void SceneManager::Update() {
 	if (nextScene_) {
 		if (scene_) {
 			scene_->Finalize();
-			delete scene_;
+			scene_.reset();
 		}
 
-		scene_ = nextScene_;
-		nextScene_ = nullptr;
+		scene_ = std::move(nextScene_);
 		scene_->SetSceneManager(this);
 		scene_->SetInput(input_);
 		scene_->Initialize();

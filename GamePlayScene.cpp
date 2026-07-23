@@ -12,36 +12,39 @@
 #include <cmath>
 #include <imgui.h>
 
+GamePlayScene::GamePlayScene() = default;
+GamePlayScene::~GamePlayScene() = default;
+
 void GamePlayScene::Initialize() {
 	object3dCommon_ = Object3dCommon::GetInstance();
 	soundData_ = Sound::GetInstance()->LoadFile("resources/Alarm01.wav");
 	Sound::GetInstance()->PlayWave(soundData_);
 	ParticleManager::GetInstance()->CreateParticleGroup("circle", "resources/effect/circle2.png");
-	particleEmitter_ = new ParticleEmitter("circle", { 0, 0, 0 }, 10, 0.5f);
+	particleEmitter_ = std::make_unique<ParticleEmitter>("circle", Math::Vector3{ 0, 0, 0 }, 10, 0.5f);
 	TextureManager::GetInstance()->LoadTexture("resources/uvChecker.png");
 	TextureManager::GetInstance()->LoadTexture("monsterBall.png");
-	camera_ = new Camera();
+	camera_ = std::make_unique<Camera>();
 	camera_->SetRotate({ 0.3f, 0, 0 });
 	camera_->SetTranslate({ 0, 4, -10 });
-	object3dCommon_->SetDefaultCamera(camera_);
+	object3dCommon_->SetDefaultCamera(camera_.get());
 	for (uint32_t i = 0; i < 5; ++i) {
-		Sprite* sprite = new Sprite();
+		auto sprite = std::make_unique<Sprite>();
 		sprite->Initialize(SpriteCommon::GetInstance(), i % 2 ? "monsterBall.png" : "resources/uvChecker.png");
 		sprite->SetPosition({ 100.0f + 150.0f * i, 100.0f });
 		sprite->SetSize({ 128, 128 });
-		sprites_.push_back(sprite);
+		sprites_.push_back(std::move(sprite));
 	}
-	sprite_ = new Sprite();
+	sprite_ = std::make_unique<Sprite>();
 	sprite_->Initialize(SpriteCommon::GetInstance(), "resources/uvChecker.png");
 	ModelManager::GetInstance()->LoadModel("human/sneakWalk.gltf");
 	ModelManager::GetInstance()->LoadModel("axis.obj");
 	animatedModel_ = ModelManager::GetInstance()->FindModel("human/sneakWalk.gltf");
-	object3d1_ = new Object3d();
+	object3d1_ = std::make_unique<Object3d>();
 	object3d1_->Initialize(object3dCommon_);
 	object3d1_->SetModel("human/sneakWalk.gltf");
 	object3d1_->SetTranslate({ -2, 0, 0 });
 	object3d1_->SetRotate({ 0, 3.14f, 0 });
-	object3d2_ = new Object3d();
+	object3d2_ = std::make_unique<Object3d>();
 	object3d2_->Initialize(object3dCommon_);
 	object3d2_->SetModel("axis.obj");
 	object3d2_->SetTranslate({ 2, 0, 0 });
@@ -49,10 +52,9 @@ void GamePlayScene::Initialize() {
 }
 
 void GamePlayScene::Finalize() {
-	delete object3d1_; delete object3d2_; delete sprite_;
-	for (Sprite* sprite : sprites_) { delete sprite; }
+	object3d1_.reset(); object3d2_.reset(); sprite_.reset();
 	sprites_.clear();
-	delete particleEmitter_; delete camera_;
+	particleEmitter_.reset(); camera_.reset();
 	Sound::GetInstance()->Unload(&soundData_);
 }
 
@@ -71,7 +73,7 @@ void GamePlayScene::Update() {
 	camera_->Update();
 	ParticleManager::GetInstance()->Update(camera_->GetViewProjectionMatrix());
 	particleEmitter_->Update(); object3d1_->Update(); object3d2_->Update(); sprite_->Update();
-	for (Sprite* sprite : sprites_) { sprite->Update(); }
+	for (const auto& sprite : sprites_) { sprite->Update(); }
 }
 
 void GamePlayScene::Draw() {

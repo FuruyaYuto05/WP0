@@ -4,16 +4,12 @@
 #include <algorithm>
 #include "SrvManager.h"
 
-TextureManager* TextureManager::instance = nullptr;
-
 uint32_t TextureManager::kSRVIndexTop = 1;
 
 TextureManager* TextureManager::GetInstance()
 {
-    if (instance == nullptr) {
-        instance = new TextureManager();
-    }
-    return instance;
+    static TextureManager instance;
+    return &instance;
 }
 
 void TextureManager::SetDirectXCommon(DirectXCommon* dxCommon)
@@ -32,8 +28,9 @@ void TextureManager::Initialize(
 
 void TextureManager::Finalize()
 {
-    delete instance;
-    instance = nullptr;
+    textureDatas.clear();
+    dxCommon_ = nullptr;
+    srvManager_ = nullptr;
 }
 
 

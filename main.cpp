@@ -2,10 +2,10 @@
 
 #include "Framework.h"
 #include "Game.h"
+#include <memory>
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
-	Framework* game = new Game();
+	auto game = std::make_unique<Game>();
 	game->Run();
-	delete game;
 	return 0;
 }
