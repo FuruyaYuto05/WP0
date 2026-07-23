@@ -31,6 +31,8 @@ public:
 		return graphicsPipelineStateSkybox_;
 	}
 
+	static Object3dCommon* GetInstance();
+
 private:
 	void CreateRootSignature();
 	void CreateGraphicsPipeline();

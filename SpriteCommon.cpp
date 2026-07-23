@@ -6,6 +6,10 @@
 
 using namespace Microsoft::WRL;
 
+SpriteCommon* SpriteCommon::GetInstance() {
+    static SpriteCommon instance;
+    return &instance;
+}
 
 
 

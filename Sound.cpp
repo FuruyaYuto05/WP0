@@ -11,6 +11,11 @@
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 
+Sound* Sound::GetInstance() {
+	static Sound instance;
+	return &instance;
+}
+
 void Sound::Initialize() {
 	HRESULT result = XAudio2Create(xAudio2_.GetAddressOf(), 0, XAUDIO2_DEFAULT_PROCESSOR);
 	assert(SUCCEEDED(result));
@@ -20,6 +25,14 @@ void Sound::Initialize() {
 }
 
 void Sound::Finalize() {
+	for (PlayingVoice& playingVoice : sourceVoices_) {
+		if (playingVoice.sourceVoice) {
+			playingVoice.sourceVoice->Stop(0);
+			playingVoice.sourceVoice->DestroyVoice();
+		}
+	}
+	sourceVoices_.clear();
+
 	if (masterVoice_) {
 		masterVoice_->DestroyVoice();
 		masterVoice_ = nullptr;
@@ -112,9 +125,23 @@ void Sound::PlayWave(const SoundData& soundData) {
 
 	result = sourceVoice->Start();
 	assert(SUCCEEDED(result));
+
+	// 音声データを解放するまで、対応するソースボイスを管理する
+	sourceVoices_.push_back({ sourceVoice, soundData.buffer.data() });
 }
 
 void Sound::Unload(SoundData* soundData) {
+	const BYTE* audioData = soundData->buffer.data();
+	for (auto it = sourceVoices_.begin(); it != sourceVoices_.end();) {
+		if (it->audioData == audioData) {
+			it->sourceVoice->Stop(0);
+			it->sourceVoice->DestroyVoice();
+			it = sourceVoices_.erase(it);
+		} else {
+			++it;
+		}
+	}
+
 	soundData->buffer.clear();
 	soundData->wfex = {};
 }

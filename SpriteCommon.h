@@ -8,6 +8,7 @@
 class SpriteCommon
 {
 public:
+    static SpriteCommon* GetInstance();
     //初期化
     void Initialize(DirectXCommon* dxCommon);
 
@@ -18,15 +19,18 @@ public:
     void SetCommonDrawSettings(ID3D12GraphicsCommandList* commandList);
 
     // アクセサ
-    ID3D12RootSignature* GetRootSignature() const { return rootSignature_.Get(); }      
-    ID3D12PipelineState* GetPipelineState() const { return graphicsPipelineState_.Get(); } 
+    ID3D12RootSignature* GetRootSignature() const { return rootSignature_.Get(); }
+    ID3D12PipelineState* GetPipelineState() const { return graphicsPipelineState_.Get(); }
 
     // DirectXCommonのポインタを返すGetterを追加
     DirectXCommon* GetDxCommon() const { return dxCommon_; }
 
 private:
+    SpriteCommon() = default;
+    SpriteCommon(const SpriteCommon&) = delete;
+    SpriteCommon& operator=(const SpriteCommon&) = delete;
 
-    DirectXCommon* dxCommon_;
+    DirectXCommon* dxCommon_ = nullptr;
 
     // メンバ変数の追加
     // ルートシグネチャ
@@ -41,5 +45,5 @@ private:
     // グラフィックスパイプラインの生成
     void CreateGraphicsPipelineState();
 
-  
+
 };

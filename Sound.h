@@ -13,6 +13,7 @@ struct SoundData {
 
 class Sound {
 public:
+	static Sound* GetInstance();
 	void Initialize();
 	void Finalize();
 
@@ -21,6 +22,15 @@ public:
 	void Unload(SoundData* soundData);
 
 private:
+	struct PlayingVoice {
+		IXAudio2SourceVoice* sourceVoice = nullptr;
+		const BYTE* audioData = nullptr;
+	};
+
+	Sound() = default;
+	Sound(const Sound&) = delete;
+	Sound& operator=(const Sound&) = delete;
 	Microsoft::WRL::ComPtr<IXAudio2> xAudio2_;
 	IXAudio2MasteringVoice* masterVoice_ = nullptr;
+	std::vector<PlayingVoice> sourceVoices_;
 };

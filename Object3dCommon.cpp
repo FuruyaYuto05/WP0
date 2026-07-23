@@ -1,5 +1,10 @@
 #include "Object3dCommon.h"
-#include "DirectXCommon.h" // ← 追加: DirectXCommonの機能を使うために必要
+#include "DirectXCommon.h" 
+
+Object3dCommon* Object3dCommon::GetInstance() {
+    static Object3dCommon instance;
+    return &instance;
+}
 
 // 引数で dxCommon を受け取るように変更
 void Object3dCommon::Initialize(DirectXCommon* dxCommon)
